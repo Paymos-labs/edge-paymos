@@ -1,0 +1,40 @@
+{
+  "name": "edge-paymos",
+  "version": "1.0.0",
+  "description": "Official plain unobfuscated Microsoft Edge Manifest V3 extension for Paymos Crypto Payments with native Edge Side Panel, toolbar popup, quick invoice creation, balances, and offline HMAC-SHA256 webhook verification.",
+  "license": "MIT",
+  "author": "Alex Volkov <alex@paymos.io>",
+  "homepage": "https://paymos.io/docs/overview",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Paymos-labs/edge-paymos.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Paymos-labs/edge-paymos/issues"
+  },
+  "keywords": [
+    "microsoft-edge",
+    "edge-extension",
+    "edge-addons",
+    "side-panel",
+    "manifest-v3",
+    "paymos",
+    "crypto-payments",
+    "stablecoins",
+    "webhooks"
+  ],
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "pack": "node scripts/build_zip.mjs",
+    "build": "node scripts/build_zip.mjs"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "jsdom": "^26.1.0",
+    "vitest": "^3.2.0"
+  }
+}

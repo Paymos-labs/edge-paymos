@@ -1,0 +1,112 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: ["20", "22"]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run Vitest suite
+        run: npm test
+
+      - name: Build deterministic Microsoft Edge extension ZIP
+        run: npm run build
+
+      - name: Verify ZIP integrity, manifest, icons, zero forbidden files, and byte-determinism
+        run: |
+          node --input-type=module -e '
+            import fs from "node:fs";
+            import crypto from "node:crypto";
+            import {
+              EXPECTED_STORE_LOGO_SIZE,
+              EXTENSION_ZIP_ENTRIES,
+              lintPackagedSource,
+              packExtension,
+              validateManifest,
+              verifyPngDimensions,
+              verifyZipArchive,
+            } from "./scripts/build_zip.mjs";
+
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            const zipPath = `dist/edge-paymos-${pkg.version}.zip`;
+            const firstBytes = fs.readFileSync(zipPath);
+            const firstHash = crypto.createHash("sha256").update(firstBytes).digest("hex");
+
+            const second = packExtension();
+            const secondBytes = fs.readFileSync(second.zipPath);
+            if (!firstBytes.equals(secondBytes)) {
+              throw new Error("Pack output is not byte-deterministic.");
+            }
+
+            const storeLogoErr = verifyPngDimensions(
+              fs.readFileSync("store/store-logo-300.png"),
+              EXPECTED_STORE_LOGO_SIZE,
+              "store/store-logo-300.png",
+            );
+            if (storeLogoErr) {
+              throw new Error(storeLogoErr);
+            }
+
+            const entries = verifyZipArchive(firstBytes);
+            const names = entries.map((e) => e.name).sort();
+            if (JSON.stringify(names) !== JSON.stringify([...EXTENSION_ZIP_ENTRIES])) {
+              throw new Error("ZIP entry mismatch: " + JSON.stringify(names));
+            }
+
+            for (const name of names) {
+              if (
+                name.startsWith(".") ||
+                name.includes("/.") ||
+                name.includes("node_modules") ||
+                name.startsWith("tests/") ||
+                name.startsWith("store/")
+              ) {
+                throw new Error("Forbidden entry inside ZIP: " + name);
+              }
+            }
+
+            const manifestEntry = entries.find((e) => e.name === "manifest.json");
+            if (!manifestEntry) {
+              throw new Error("ZIP must be rooted at manifest.json.");
+            }
+            const manifest = JSON.parse(manifestEntry.data.toString("utf8"));
+            const manifestErrors = validateManifest(manifest, pkg.version);
+            if (manifestErrors.length > 0) {
+              throw new Error("Manifest errors: " + manifestErrors.join("; "));
+            }
+
+            for (const entry of entries) {
+              if (!entry.name.endsWith(".png")) {
+                const issues = lintPackagedSource(entry.name, entry.data.toString("utf8"));
+                if (issues.length > 0) {
+                  throw new Error("Static lint errors: " + issues.join("; "));
+                }
+              }
+            }
+
+            console.log(`Verified ${zipPath} (${firstBytes.length} bytes, ${entries.length} entries, sha256=${firstHash})`);
+          '

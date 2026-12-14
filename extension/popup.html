@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>Paymos Crypto Payments</title>
+    <link rel="stylesheet" href="panel.css">
+  </head>
+  <body class="surface-popup">
+    <div id="paymos-app" class="app" data-surface="popup">
+      <header class="header">
+        <div class="brand">
+          <img
+            src="icons/icon-48.png"
+            alt="Paymos"
+            width="28"
+            height="28"
+            class="brand-icon"
+          >
+          <div>
+            <h1 class="brand-title">Paymos</h1>
+            <div class="brand-meta">
+              <span id="mode-badge" class="badge badge-muted">Loading…</span>
+              <span id="storage-badge" class="badge badge-muted">Session</span>
+            </div>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button
+            type="button"
+            id="open-side-panel-btn"
+            class="btn btn-small"
+            title="Open persistent workspace in Microsoft Edge Side Panel"
+          >
+            Side Panel
+          </button>
+          <button type="button" id="quick-settings-btn" class="btn btn-ghost btn-small">
+            Settings
+          </button>
+        </div>
+      </header>
+
+      <div id="side-panel-feedback" class="feedback" role="status" aria-live="polite" hidden></div>
+
+      <div id="config-banner" class="banner banner-warn" role="status" hidden>
+        <span>Payment API credentials are not configured yet.</span>
+        <button type="button" id="banner-settings-btn" class="btn btn-small">Configure</button>
+      </div>
+
+      <nav class="tabs" role="tablist" aria-label="Paymos Workspace">
+        <button
+          type="button"
+          role="tab"
+          id="tab-invoice"
+          class="tab is-active"
+          aria-selected="true"
+          aria-controls="panel-invoice"
+          data-tab="invoice"
+        >
+          Quick Invoice
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="tab-activity"
+          class="tab"
+          aria-selected="false"
+          aria-controls="panel-activity"
+          data-tab="activity"
+        >
+          Invoices &amp; Balances
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="tab-webhook"
+          class="tab"
+          aria-selected="false"
+          aria-controls="panel-webhook"
+          data-tab="webhook"
+        >
+          Webhook Verifier
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="tab-settings"
+          class="tab"
+          aria-selected="false"
+          aria-controls="panel-settings"
+          data-tab="settings"
+        >
+          Settings
+        </button>
+      </nav>
+
+      <main class="main">
+        <!-- Tab 1: Quick Invoice / Payment Link -->
+        <section id="panel-invoice" role="tabpanel" aria-labelledby="tab-invoice">
+          <form id="create-invoice-form" novalidate>
+            <div class="field-row">
+              <div class="field">
+                <label for="invoice-amount">Amount <span aria-hidden="true">*</span></label>
+                <input
+                  type="text"
+                  id="invoice-amount"
+                  name="amount"
+                  inputmode="decimal"
+                  placeholder="47.00"
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="none"
+                  spellcheck="false"
+                  required
+                >
+                <span id="amount-precision-hint" class="hint">Up to 2 decimals for USD.</span>
+              </div>
+              <div class="field">
+                <label for="invoice-currency">Currency <span aria-hidden="true">*</span></label>
+                <select id="invoice-currency" name="currency" required></select>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="invoice-network">Deposit Network (optional, crypto only)</label>
+              <select id="invoice-network" name="network" aria-describedby="network-hint"></select>
+              <span id="network-hint" class="hint">
+                4 stablecoins (USDT, USDC, USD1, DAI) and gold-backed XAUT across 13 networks. Tron uses TRC20.
+              </span>
+            </div>
+
+            <div class="field">
+              <label for="invoice-project-id">Project ID <span aria-hidden="true">*</span></label>
+              <input
+                type="text"
+                id="invoice-project-id"
+                name="projectId"
+                placeholder="prj_..."
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="none"
+                spellcheck="false"
+                required
+              >
+            </div>
+
+            <div class="field">
+              <label for="invoice-title">Product / Service Title (optional)</label>
+              <input
+                type="text"
+                id="invoice-title"
+                name="title"
+                maxlength="200"
+                placeholder="Studio Pro Plan"
+              >
+            </div>
+
+            <div class="field">
+              <label for="invoice-description">Line Item Description (optional, requires title)</label>
+              <input
+                type="text"
+                id="invoice-description"
+                name="description"
+                maxlength="2000"
+                placeholder="One-month subscription"
+              >
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="invoice-order-ref">Order Reference</label>
+                <input
+                  type="text"
+                  id="invoice-order-ref"
+                  name="externalOrderId"
+                  maxlength="128"
+                  placeholder="Auto-generated if blank"
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="none"
+                  spellcheck="false"
+                >
+              </div>
+              <div class="field">
+                <label for="invoice-fee-percent">Payer Fee Share (%)</label>
+                <input
+                  type="text"
+                  id="invoice-fee-percent"
+                  name="customerFeePercent"
+                  inputmode="numeric"
+                  placeholder="0–100 (integer)"
+                  autocomplete="off"
+                >
+              </div>
+            </div>
+
+            <button type="submit" id="create-invoice-btn" class="btn btn-primary btn-full">
+              Create Invoice &amp; Payment Link
+            </button>
+          </form>
+
+          <div id="create-result" class="feedback" role="status" aria-live="polite" hidden></div>
+        </section>
+
+        <!-- Tab 2: Invoices & Balances -->
+        <section id="panel-activity" role="tabpanel" aria-labelledby="tab-activity" hidden>
+          <div class="card">
+            <div class="card-header">
+              <h2 class="section-title">Lookup Invoice</h2>
+            </div>
+            <form id="lookup-invoice-form" class="inline-form" novalidate>
+              <input
+                type="text"
+                id="lookup-invoice-id"
+                name="invoiceId"
+                placeholder="inv_..."
+                aria-label="Invoice ID"
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="none"
+                spellcheck="false"
+                required
+              >
+              <button type="submit" id="lookup-invoice-btn" class="btn btn-primary btn-small">
+                Lookup
+              </button>
+            </form>
+            <div id="lookup-result" class="feedback" role="status" aria-live="polite" hidden></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2 class="section-title">Recent Invoices</h2>
+              <button type="button" id="load-invoices-btn" class="btn btn-small">
+                Refresh
+              </button>
+            </div>
+            <div class="field-row compact-row">
+              <div class="field">
+                <label for="filter-status">Status</label>
+                <select id="filter-status" name="status"></select>
+              </div>
+              <div class="field">
+                <label for="filter-limit">Page Size</label>
+                <select id="filter-limit" name="limit">
+                  <option value="10" selected>10</option>
+                  <option value="20">20</option>
+                  <option value="50">50</option>
+                </select>
+              </div>
+            </div>
+            <div id="invoices-feedback" class="feedback" role="status" aria-live="polite" hidden></div>
+            <div id="invoices-list" class="list-stack"></div>
+            <button type="button" id="load-more-invoices-btn" class="btn btn-ghost btn-full" hidden>
+              Load More Invoices
+            </button>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2 class="section-title">Merchant Balances</h2>
+              <button type="button" id="load-balances-btn" class="btn btn-small">
+                Load Balances
+              </button>
+            </div>
+            <p class="hint">
+              Unified balance per asset across networks. Requires a Payout API key (rk_*) in Settings.
+            </p>
+            <div id="balances-feedback" class="feedback" role="status" aria-live="polite" hidden></div>
+            <div id="balances-list" class="balance-grid"></div>
+          </div>
+        </section>
+
+        <!-- Tab 3: Offline Webhook Verifier -->
+        <section id="panel-webhook" role="tabpanel" aria-labelledby="tab-webhook" hidden>
+          <div class="banner banner-ok">
+            100% Offline Verification — HMAC-SHA256 verified locally via Web Crypto with zero network calls.
+          </div>
+
+          <form id="webhook-form" novalidate>
+            <div class="field">
+              <label for="webhook-header">
+                X-Webhook-Signature Header <span aria-hidden="true">*</span>
+              </label>
+              <input
+                type="text"
+                id="webhook-header"
+                name="signatureHeader"
+                placeholder="t=1700000000,v1=..."
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="none"
+                spellcheck="false"
+                required
+              >
+            </div>
+
+            <div class="field">
+              <label for="webhook-body">Raw Webhook JSON Payload <span aria-hidden="true">*</span></label>
+              <textarea
+                id="webhook-body"
+                name="rawBody"
+                rows="4"
+                placeholder="{&quot;event_id&quot;:&quot;evt_...&quot;,&quot;event_type&quot;:&quot;invoice.paid&quot;}"
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="none"
+                spellcheck="false"
+                required
+              ></textarea>
+            </div>
+
+            <div class="field">
+              <label for="webhook-secret">Webhook Secret (optional override)</label>
+              <div class="secret-row">
+                <input
+                  type="password"
+                  id="webhook-secret"
+                  name="secret"
+                  placeholder="Defaults to saved whsec_* in Settings"
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="none"
+                  spellcheck="false"
+                >
+                <button
+                  type="button"
+                  class="btn btn-ghost btn-small toggle-secret-btn"
+                  data-target="webhook-secret"
+                  aria-pressed="false"
+                >
+                  Show
+                </button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="webhook-secondary-secret">Secondary Rotation Secret (optional)</label>
+              <div class="secret-row">
+                <input
+                  type="password"
+                  id="webhook-secondary-secret"
+                  name="secondarySecret"
+                  placeholder="Optional previous whsec_* during 24h rotation"
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="none"
+                  spellcheck="false"
+                >
+                <button
+                  type="button"
+                  class="btn btn-ghost btn-small toggle-secret-btn"
+                  data-target="webhook-secondary-secret"
+                  aria-pressed="false"
+                >
+                  Show
+                </button>
+              </div>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="webhook-tolerance">Skew Tolerance (s)</label>
+                <input
+                  type="text"
+                  id="webhook-tolerance"
+                  name="toleranceSeconds"
+                  inputmode="numeric"
+                  value="300"
+                  autocomplete="off"
+                >
+              </div>
+              <div class="field">
+                <label for="webhook-now">Reference Unix Time</label>
+                <input
+                  type="text"
+                  id="webhook-now"
+                  name="nowSeconds"
+                  inputmode="numeric"
+                  placeholder="Current time"
+                  autocomplete="off"
+                >
+              </div>
+            </div>
+
+            <button type="submit" id="webhook-verify-btn" class="btn btn-primary btn-full">
+              Verify Webhook Offline
+            </button>
+          </form>
+
+          <div id="webhook-result" class="feedback" role="status" aria-live="polite" hidden></div>
+        </section>
+
+        <!-- Tab 4: Settings -->
+        <section id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+          <form id="settings-form" novalidate>
+            <fieldset class="env-fieldset">
+              <legend>Environment</legend>
+              <div class="env-toggle">
+                <label class="env-option">
+                  <input type="radio" name="environment" value="sandbox" id="env-sandbox" checked>
+                  <span>Sandbox (pk_test_*)</span>
+                </label>
+                <label class="env-option">
+                  <input type="radio" name="environment" value="live" id="env-live">
+                  <span>Live (pk_live_*)</span>
+                </label>
+              </div>
+            </fieldset>
+
+            <div class="field">
+              <span class="field-label">Canonical API Host</span>
+              <div id="settings-origin-display" class="origin-readonly mono">https://api.paymos.io</div>
+              <span class="hint">
+                Shared HTTPS origin for both Live (pk_live_*/rk_live_*) and Sandbox (pk_test_*/rk_test_*) keys.
+              </span>
+            </div>
+
+            <div class="field">
+              <label for="settings-api-key">Payment API Key (pk_test_* or pk_live_*)</label>
+              <input
+                type="text"
+                id="settings-api-key"
+                name="apiKey"
+                placeholder="pk_test_..."
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="none"
+                spellcheck="false"
+              >
+            </div>
+
+            <div class="field">
+              <label for="settings-api-secret">Payment Signing Secret (sk_test_* or sk_live_*)</label>
+              <div class="secret-row">
+                <input
+                  type="password"
+                  id="settings-api-secret"
+                  name="apiSecret"
+                  placeholder="sk_test_..."
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="none"
+                  spellcheck="false"
+                >
+                <button
+                  type="button"
+                  class="btn btn-ghost btn-small toggle-secret-btn"
+                  data-target="settings-api-secret"
+                  aria-pressed="false"
+                >
+                  Show
+                </button>
+              </div>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="settings-project-id">Default Project ID</label>
+                <input
+                  type="text"
+                  id="settings-project-id"
+                  name="projectId"
+                  placeholder="prj_..."
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="none"
+                  spellcheck="false"
+                >
+              </div>
+              <div class="field">
+                <label for="settings-default-currency">Default Currency</label>
+                <select id="settings-default-currency" name="defaultCurrency"></select>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="settings-webhook-secret">Default Webhook Secret (optional)</label>
+              <div class="secret-row">
+                <input
+                  type="password"
+                  id="settings-webhook-secret"
+                  name="webhookSecret"
+                  placeholder="whsec_..."
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="none"
+                  spellcheck="false"
+                >
+                <button
+                  type="button"
+                  class="btn btn-ghost btn-small toggle-secret-btn"
+                  data-target="settings-webhook-secret"
+                  aria-pressed="false"
+                >
+                  Show
+                </button>
+              </div>
+            </div>
+
+            <details class="details-card">
+              <summary>Optional Payout Key (for Balance Reads Only)</summary>
+              <p class="hint">
+                Paymos restricts GET /v1/balances to Payout keys (rk_*). Only add a Payout key if you want to check balances from this view.
+              </p>
+              <div class="field">
+                <label for="settings-payout-key">Payout API Key (rk_test_* or rk_live_*)</label>
+                <input
+                  type="text"
+                  id="settings-payout-key"
+                  name="payoutApiKey"
+                  placeholder="rk_test_..."
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="none"
+                  spellcheck="false"
+                >
+              </div>
+              <div class="field">
+                <label for="settings-payout-secret">Payout Signing Secret (sk_test_* or sk_live_*)</label>
+                <div class="secret-row">
+                  <input
+                    type="password"
+                    id="settings-payout-secret"
+                    name="payoutApiSecret"
+                    placeholder="sk_test_..."
+                    autocomplete="off"
+                    autocorrect="off"
+                    autocapitalize="none"
+                    spellcheck="false"
+                  >
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-small toggle-secret-btn"
+                    data-target="settings-payout-secret"
+                    aria-pressed="false"
+                  >
+                    Show
+                  </button>
+                </div>
+              </div>
+            </details>
+
+            <label class="checkbox-row">
+              <input type="checkbox" id="settings-persist-secrets" name="persistSecrets">
+              <span>
+                Persist API secrets in local browser storage across restarts (off by default — stored in session memory only)
+              </span>
+            </label>
+
+            <div class="actions-row">
+              <button type="submit" id="save-settings-btn" class="btn btn-primary">
+                Save Settings
+              </button>
+              <button type="button" id="test-connection-btn" class="btn">
+                Test /v1/time
+              </button>
+              <button type="button" id="clear-credentials-btn" class="btn btn-danger">
+                Clear Credentials
+              </button>
+            </div>
+          </form>
+
+          <div id="settings-feedback" class="feedback" role="status" aria-live="polite" hidden></div>
+
+          <footer class="footer-links">
+            <a href="https://paymos.io/docs/overview" target="_blank" rel="noopener noreferrer">Docs</a>
+            <a href="https://paymos.io/docs/webhooks/verify" target="_blank" rel="noopener noreferrer">Webhooks</a>
+            <a href="https://paymos.io/docs/testing" target="_blank" rel="noopener noreferrer">Sandbox</a>
+            <a href="https://paymos.io/privacy" target="_blank" rel="noopener noreferrer">Privacy</a>
+          </footer>
+        </section>
+      </main>
+    </div>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

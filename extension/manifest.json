@@ -1,0 +1,43 @@
+{
+  "manifest_version": 3,
+  "name": "Paymos Crypto Payments",
+  "short_name": "Paymos",
+  "version": "1.0.0",
+  "description": "Create Paymos crypto invoices (USDT, USDC, USD1, DAI, gold-backed XAUT), inspect balances, and verify webhooks offline in Edge.",
+  "author": "Paymos Labs",
+  "homepage_url": "https://paymos.io/docs/overview",
+  "minimum_chrome_version": "116",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_title": "Paymos Crypto Payments",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "side_panel": {
+    "default_path": "panel.html"
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "permissions": [
+    "storage",
+    "sidePanel"
+  ],
+  "host_permissions": [
+    "https://api.paymos.io/*"
+  ],
+  "content_security_policy": {
+    "extension_pages": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https://api.paymos.io; object-src 'none'; base-uri 'none'; form-action 'none';"
+  }
+}
