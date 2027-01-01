@@ -1,6 +1,6 @@
 {
   "name": "edge-paymos",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Official plain unobfuscated Microsoft Edge Manifest V3 extension for Paymos Crypto Payments with native Edge Side Panel, toolbar popup, quick invoice creation, balances, and offline HMAC-SHA256 webhook verification.",
   "license": "MIT",
   "author": "Alex Volkov <alex@paymos.io>",

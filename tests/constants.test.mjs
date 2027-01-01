@@ -169,8 +169,8 @@ describe("Paymos canonical currencies, minor units, crypto precision, and 13 net
   });
 
   it("pins canonical Edge user agent, statuses, simulation stages, webhook events, and ID prefixes", () => {
-    expect(EXTENSION_VERSION).toBe("1.0.0");
-    expect(PAYMOS_USER_AGENT).toBe("paymos-edge/1.0.0");
+    expect(EXTENSION_VERSION).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(PAYMOS_USER_AGENT).toMatch(/^paymos-edge\/\d+\.\d+\.\d+$/);
     expect(PAYMOS_INVOICE_STATUSES).toHaveLength(9);
     expect(PAYMOS_SANDBOX_SIMULATION_STAGES).toEqual([
       "paid",

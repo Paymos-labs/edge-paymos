@@ -26,7 +26,8 @@ describe("Microsoft Edge Manifest V3, sidePanel, icons, and deterministic ZIP pa
     expect(manifest.manifest_version).toBe(3);
     expect(manifest.name).toBe("Paymos Crypto Payments");
     expect(manifest.short_name).toBe("Paymos");
-    expect(manifest.version).toBe("1.0.0");
+    expect(manifest.version).toBe(pkg.version);
+    expect(manifest.version).toMatch(/^\d+\.\d+\.\d+$/);
     expect(manifest.minimum_chrome_version).toBe(EXPECTED_MINIMUM_CHROME_VERSION);
     expect(manifest.description.length).toBeGreaterThan(0);
     expect(manifest.description.length).toBeLessThanOrEqual(MAX_MANIFEST_DESCRIPTION_LENGTH);
@@ -73,14 +74,15 @@ describe("Microsoft Edge Manifest V3, sidePanel, icons, and deterministic ZIP pa
     expect(actualFiles).toEqual([...EXTENSION_ZIP_ENTRIES]);
   });
 
-  it("builds a byte-deterministic dist/edge-paymos-1.0.0.zip rooted at manifest.json containing strictly extension/ files", () => {
+  it("builds a byte-deterministic dist/edge-paymos-<version>.zip rooted at manifest.json containing strictly extension/ files", () => {
+    const pkg = JSON.parse(readFileSync(resolve(rootDir, "package.json"), "utf8"));
     const first = packExtension(rootDir);
     const firstBytes = readFileSync(first.zipPath);
 
     const second = packExtension(rootDir);
     const secondBytes = readFileSync(second.zipPath);
 
-    expect(first.zipName).toBe("edge-paymos-1.0.0.zip");
+    expect(first.zipName).toBe(`edge-paymos-${pkg.version}.zip`);
     expect(first.sha256).toBe(second.sha256);
     expect(firstBytes.equals(secondBytes)).toBe(true);
 

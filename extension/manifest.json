@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Paymos Crypto Payments",
   "short_name": "Paymos",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Create Paymos crypto invoices (USDT, USDC, USD1, DAI, gold-backed XAUT), inspect balances, and verify webhooks offline in Edge.",
   "author": "Paymos Labs",
   "homepage_url": "https://paymos.io/docs/overview",

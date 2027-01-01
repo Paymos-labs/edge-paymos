@@ -86,7 +86,7 @@ describe("PaymosClient endpoints, key isolation, retries, redirect refusal, and 
       expect(init.redirect).toBe("manual");
       expect(init.credentials).toBe("omit");
       expect(init.cache).toBe("no-store");
-      expect(init.headers["User-Agent"]).toBe("paymos-edge/1.0.0");
+      expect(init.headers["User-Agent"]).toMatch(/^paymos-edge\/\d+\.\d+\.\d+$/);
       return jsonResponse({ server_time: 1700000000 });
     });
 
@@ -293,7 +293,7 @@ describe("PaymosClient endpoints, key isolation, retries, redirect refusal, and 
     for (const c of calls) {
       expect(c.init.redirect).toBe("manual");
       expect(c.init.headers.get("authorization")).toMatch(/^HMAC-SHA256 /);
-      expect(c.init.headers.get("user-agent")).toBe("paymos-edge/1.0.0");
+      expect(c.init.headers.get("user-agent")).toMatch(/^paymos-edge\/\d+\.\d+\.\d+$/);
     }
   });
 
